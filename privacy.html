@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1b5e20">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<title>DairyClever — Privacy Policy</title>
+</head>
+<body>
+<main>
+  <header>
+    <h1>DairyClever — Privacy Policy</h1>
+  </header>
+
+  <section>
+    <p class="muted">Effective date: 29 November 2026 · App package: com.dairyclever.app</p>
+    <p>DairyClever is an offline-first Android billing and delivery ledger built for Indian milkmen (dairy owner-operators) and a lightweight web statement page for their customers. We collect the minimum data needed for billing, optional cloud backup, and customer statements. We never sell personal data, show third-party ads, or run tracking cookies.</p>
+  </section>
+
+  <section>
+    <h2>1. Data stored on the milkman's phone</h2>
+    <p>DairyClever works fully offline. By default, all records stay only on the milkman's device:</p>
+    <ul>
+      <li>Business profile: dairy name, phone number, and UPI ID (for bill QR codes).</li>
+      <li>Household records: customer names, phone numbers, delivery addresses/notes, milk plans, rates, daily deliveries, holidays, bills, payments, and adjustments.</li>
+      <li>Operations records: delivery rounds, helper names/phones, daily stock, expenses, and message logs.</li>
+    </ul>
+    <p>Android cloud Auto-Backup is disabled so database files are not copied automatically without your action.</p>
+  </section>
+
+  <section>
+    <h2>2. Optional cloud backup &amp; customer web links</h2>
+    <p>Cloud sync is optional and activates only when a milkman signs in from Settings:</p>
+    <ul>
+      <li><strong>Storage region:</strong> Cloud backups, customer statements, and customer requests are stored on Supabase servers in <strong>Mumbai, India (ap-south-1)</strong> over HTTPS.</li>
+      <li><strong>Personal link security:</strong> Each customer's personal web link (<code>/#&lt;token&gt;</code>) keeps its secret token in the URL fragment, which never leaves the browser URL bar. The server stores only the SHA-256 hash of the token and never stores raw tokens inside cloud backups.</li>
+      <li><strong>Customer requests:</strong> When a customer submits an extra order, skip, holiday, or UPI payment confirmation from their link, the request is stored only so the milkman can review and accept or decline it in the app.</li>
+      <li><strong>UPI payments:</strong> DairyClever does not process payments or hold card/bank credentials. UPI QR links open the customer's own UPI app directly to the milkman's UPI ID.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>3. Data retention &amp; deletion (India DPDP Act, 2023)</h2>
+    <ul>
+      <li><strong>Leaving customers:</strong> When a milkman marks a customer as left, that customer's statement is removed from the server on the next sync.</li>
+      <li><strong>Customer requests:</strong> Synced customer requests are kept for up to <strong>90 days</strong> and pruned automatically.</li>
+      <li><strong>Full cloud deletion:</strong> A milkman can sign out or delete their entire cloud copy from the server at any time. Local phone data can be deleted by uninstalling the app or clearing app storage.</li>
+      <li><strong>Customer rights:</strong> Customers can ask their milkman to correct their records, replace their personal link (invalidating the old link on next sync), or stop sharing their statement.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>4. Third-party services &amp; permissions</h2>
+    <ul>
+      <li><strong>Supabase (Mumbai, India):</strong> Authentication, encrypted-in-transit cloud backup, and customer statement API when cloud sync is enabled.</li>
+      <li><strong>Google Sign-In (optional):</strong> Used only if the milkman chooses "Continue with Google" to authenticate their cloud backup account.</li>
+      <li><strong>WhatsApp / Android Share:</strong> Sharing bills, reminders, catalogs, or customer links opens WhatsApp or the Android share chooser only when the milkman taps a Share button. DairyClever never reads your WhatsApp messages or contacts list.</li>
+      <li><strong>No ads or analytics SDKs:</strong> DairyClever contains zero advertising networks and zero third-party behavioral tracking SDKs.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>5. Children's privacy</h2>
+    <p>DairyClever is a business tool intended for adult dairy operators and household account holders. It is not directed to children under 18.</p>
+  </section>
+
+  <section>
+    <h2>6. Contact &amp; data deletion requests</h2>
+    <p>For privacy questions, corrections, or account/cloud deletion requests, contact:</p>
+    <p><strong>DairyClever Support</strong><br>Email: <a href="mailto:anup.karanjkar08@gmail.com">anup.karanjkar08@gmail.com</a></p>
+  </section>
+
+  <section lang="mr">
+    <h2>मराठी सारांश (गोपनीयता धोरण)</h2>
+    <p>DairyClever हे ऑफलाइन चालणारे दूध व्यवसाय ॲप आहे. तुमच्या ग्राहकांची नावे, फोन, रोजचे दूध, बिले व खर्च तुमच्या फोनवरच सुरक्षित राहतात. सेटिंग्जमधून क्लाउड बॅकअप सुरू केल्यास माहिती मुंबई (भारत) येथील Supabase सर्व्हरवर HTTPS द्वारे सुरक्षित ठेवली जाते. आम्ही तुमची माहिती कधीही विकत नाही किंवा जाहिराती दाखवत नाही. ग्राहक विनंत्या 90 दिवसांपर्यंत ठेवल्या जातात आणि तुम्ही कधीही क्लाउड बॅकअप हटवू शकता. संपर्क: anup.karanjkar08@gmail.com</p>
+  </section>
+
+  <section lang="hi">
+    <h2>हिंदी सारांश (गोपनीयता नीति)</h2>
+    <p>DairyClever एक ऑफलाइन दूध व्यवसाय ऐप है। आपके ग्राहकों के नाम, फोन, रोज़ का दूध, बिल और खर्च आपके फोन पर ही सुरक्षित रहते हैं। सेटिंग्स से क्लाउड बैकअप चालू करने पर डेटा मुंबई (भारत) के Supabase सर्वर पर HTTPS के ज़रिए सुरक्षित रखा जाता है। हम कभी डेटा बेचते नहीं हैं और कोई विज्ञापन नहीं दिखाते। ग्राहक अनुरोध 90 दिनों तक रखे जाते हैं और आप कभी भी अपना क्लाउड बैकअप हटा सकते हैं। संपर्क: anup.karanjkar08@gmail.com</p>
+  </section>
+</main>
+</body>
+</html>
