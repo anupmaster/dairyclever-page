@@ -1,1 +1,2 @@
 export const LINK_API = "https://tzpjqxakpnhxawmdumzo.supabase.co/functions/v1/link";
+export const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR6cGpxeGFrcG5oeGF3bWR1bXpvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NTI2NzAsImV4cCI6MjExMTQyODY3MH0.M5_m5s2WLCjrkPCq-LOmioIXKjY7FM28_i4wf99VTc4";
