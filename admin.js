@@ -18,7 +18,15 @@ const state = {
   notice: "",
   busy: false,
   modalMilkman: null,
+  modalIdempotencyKey: null,
 };
+
+function newIdempotencyKey() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `recharge-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
 
 const root = document.getElementById("admin-root");
 
@@ -60,6 +68,9 @@ async function signIn(email, password) {
   if (!SUPABASE_ANON_KEY) {
     throw new Error("Admin dashboard config is missing SUPABASE_ANON_KEY.");
   }
+  state.overview = null;
+  state.modalMilkman = null;
+  state.modalIdempotencyKey = null;
   const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: {
@@ -83,27 +94,29 @@ function signOut() {
   state.email = "";
   state.overview = null;
   state.modalMilkman = null;
+  state.modalIdempotencyKey = null;
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(EMAIL_KEY);
   render();
 }
 
-async function callAdmin(payload) {
+async function callAdmin(payload, requestToken = state.token) {
   const res = await fetch(ADMIN_API, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${state.token}`,
+      Authorization: `Bearer ${requestToken}`,
       ...(SUPABASE_ANON_KEY ? { apikey: SUPABASE_ANON_KEY } : {}),
     },
     body: JSON.stringify(payload),
   });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401) {
-    signOut();
+    if (state.token === requestToken) signOut();
     throw new Error("Session expired. Please sign in again.");
   }
   if (res.status === 403) {
+    if (state.token === requestToken) state.overview = null;
     throw new Error("Access denied: this account is not listed in ADMIN_EMAILS.");
   }
   if (!res.ok) {
@@ -113,17 +126,24 @@ async function callAdmin(payload) {
 }
 
 async function refreshOverview(showNotice = "") {
+  const requestToken = state.token;
+  if (!requestToken) return;
   state.busy = true;
   state.error = "";
   if (showNotice) state.notice = showNotice;
   render();
   try {
-    state.overview = await callAdmin({ action: "overview" });
+    const overview = await callAdmin({ action: "overview" }, requestToken);
+    if (state.token !== requestToken) return;
+    state.overview = overview;
   } catch (err) {
+    if (state.token !== requestToken) return;
     state.error = err instanceof Error ? err.message : "Could not load overview.";
   } finally {
-    state.busy = false;
-    render();
+    if (state.token === requestToken) {
+      state.busy = false;
+      render();
+    }
   }
 }
 
@@ -207,6 +227,7 @@ function renderCreditsModal(m) {
           type: "button",
           onClick: () => {
             state.modalMilkman = null;
+            state.modalIdempotencyKey = null;
             render();
           },
         }, "Cancel"),
@@ -223,20 +244,26 @@ function renderCreditsModal(m) {
               render();
               return;
             }
+            if (!state.modalIdempotencyKey) {
+              state.modalIdempotencyKey = newIdempotencyKey();
+            }
             state.busy = true;
             state.error = "";
             render();
             try {
-              await callAdmin({
+              const res = await callAdmin({
                 action: "add_credits",
                 userId: m.userId,
                 deltaCredits,
                 amountPaidPaise: Math.max(0, amountPaidPaise),
                 reason: amountPaidPaise > 0 ? "RECHARGE" : "ADJUSTMENT",
                 note: noteInput.value.trim(),
+                idempotencyKey: state.modalIdempotencyKey,
               });
               state.modalMilkman = null;
-              await refreshOverview(`Updated ${m.businessName}: ${deltaCredits > 0 ? "+" : ""}${deltaCredits} credits.`);
+              state.modalIdempotencyKey = null;
+              const applied = typeof res.appliedDelta === "number" ? res.appliedDelta : deltaCredits;
+              await refreshOverview(`Updated ${m.businessName}: ${applied > 0 ? "+" : ""}${applied} credits.`);
             } catch (err) {
               state.error = err instanceof Error ? err.message : "Failed to update credits.";
               state.busy = false;
@@ -372,6 +399,7 @@ function renderDashboard() {
             type: "button",
             onClick: () => {
               state.modalMilkman = m;
+              state.modalIdempotencyKey = newIdempotencyKey();
               render();
             },
           }, "+ Credits"),
