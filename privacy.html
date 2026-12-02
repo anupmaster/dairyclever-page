@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="styles.css">
-<title>DairyClever — Privacy Policy</title>
+<title>DairyClever by Absomind Creative LLP — Privacy Policy</title>
 </head>
 <body>
 <main>
@@ -17,8 +17,8 @@
   </header>
 
   <section>
-    <p class="muted">Effective date: 29 November 2026 · App package: com.dairyclever.app</p>
-    <p>DairyClever is an offline-first Android billing and delivery ledger built for Indian milkmen (dairy owner-operators) and a lightweight web statement page for their customers. We collect the minimum data needed for billing, optional cloud backup, and customer statements. We never sell personal data, show third-party ads, or run tracking cookies.</p>
+    <p class="muted">Effective date: 2 December 2026 · App package: com.dairyclever.app · Published by <strong>Absomind Creative LLP</strong></p>
+    <p>DairyClever is an offline-first Android billing and delivery ledger built by <strong>Absomind Creative LLP</strong> for Indian milkmen (dairy owner-operators), together with a lightweight customer web statement page and optional WhatsApp Order Bot. We collect the minimum data needed for billing, optional cloud backup, customer statements, and order requests. We never sell personal data, show third-party ads, or run tracking cookies.</p>
   </section>
 
   <section>
@@ -26,29 +26,30 @@
     <p>DairyClever works fully offline. By default, all records stay only on the milkman's device:</p>
     <ul>
       <li>Business profile: dairy name, phone number, and UPI ID (for bill QR codes).</li>
-      <li>Household records: customer names, phone numbers, delivery addresses/notes, milk plans, rates, daily deliveries, holidays, bills, payments, and adjustments.</li>
+      <li>Household records: customer names, phone numbers, delivery addresses/notes, optional house gate coordinates, milk plans, rates, daily deliveries, holidays, bills, payments, and adjustments.</li>
       <li>Operations records: delivery rounds, helper names/phones, daily stock, expenses, and message logs.</li>
     </ul>
     <p>Android cloud Auto-Backup is disabled so database files are not copied automatically without your action.</p>
   </section>
 
   <section>
-    <h2>2. Optional cloud backup &amp; customer web links</h2>
-    <p>Cloud sync is optional and activates only when a milkman signs in from Settings:</p>
+    <h2>2. Optional cloud backup, customer web links &amp; WhatsApp Order Bot</h2>
+    <p>Cloud sync is optional and activates only when a milkman creates an account or signs in from Settings:</p>
     <ul>
       <li><strong>Storage region:</strong> Cloud backups, customer statements, and customer requests are stored on Supabase servers in <strong>Mumbai, India (ap-south-1)</strong> over HTTPS.</li>
       <li><strong>Personal link security:</strong> Each customer's personal web link (<code>/#&lt;token&gt;</code>) places its secret token in the URL fragment, so the browser never sends it to the static page host. When the customer opens the page, the page sends the token over HTTPS in the POST request body to the Supabase <code>link</code> API, which hashes it with SHA-256 to look up the statement. The server stores only the SHA-256 hash and excludes raw tokens from cloud backups.</li>
-      <li><strong>Customer requests:</strong> When a customer submits an extra order, skip, holiday, or UPI payment confirmation from their link, the request is stored only so the milkman can review and accept or decline it in the app.</li>
-      <li><strong>UPI payments:</strong> DairyClever does not process payments or hold card/bank credentials. UPI QR links open the customer's own UPI app directly to the milkman's UPI ID.</li>
+      <li><strong>WhatsApp Order Bot (Meta Cloud API):</strong> When Cloud Sync and the WhatsApp Order Bot are enabled, active customers' Indian mobile numbers are stored as one-way SHA-256 hashes (never plaintext) to route incoming WhatsApp orders, skips, holiday requests, and bill inquiries from the official DairyClever WhatsApp Business API number to the right milkman's Requests inbox. Milkmen manage their own bot auto-reply toggle and prepaid reply credit balance inside Settings.</li>
+      <li><strong>Customer requests:</strong> When a customer submits an extra order, skip, holiday, or UPI payment confirmation from their link or WhatsApp bot, the request is stored only so the milkman can review and accept or decline it in the app.</li>
+      <li><strong>UPI payments:</strong> DairyClever does not hold customer bank or card credentials. Customer bill UPI QR links open the customer's own UPI app directly to the milkman's UPI ID.</li>
     </ul>
   </section>
 
   <section>
     <h2>3. Data retention &amp; deletion (India DPDP Act, 2023)</h2>
     <ul>
-      <li><strong>Leaving customers:</strong> When a milkman marks a customer as left, that customer's statement is removed from the server on the next sync.</li>
+      <li><strong>Leaving customers:</strong> When a milkman marks a customer as left, that customer's statement and hashed phone routing entry are removed from the server on the next sync.</li>
       <li><strong>Customer requests:</strong> Synced customer requests older than <strong>90 days</strong> are removed on the next successful phone sync. Requests for a customer marked as left are also removed on the next successful sync.</li>
-      <li><strong>Full cloud deletion:</strong> A milkman can sign out or delete their entire cloud copy from the server at any time. Local phone data can be deleted by uninstalling the app or clearing app storage.</li>
+      <li><strong>Full cloud deletion:</strong> A milkman can sign out or delete their entire cloud backup and customer statements from the server at any time from Settings. Local phone data can be deleted by uninstalling the app or clearing app storage.</li>
       <li><strong>Customer rights:</strong> Customers can ask their milkman to correct their records, replace their personal link (invalidating the old link on next sync), or stop sharing their statement.</li>
     </ul>
   </section>
@@ -56,11 +57,13 @@
   <section>
     <h2>4. Third-party services &amp; permissions</h2>
     <ul>
-      <li><strong>Supabase (Mumbai, India):</strong> Authentication, encrypted-in-transit cloud backup, and customer statement API when cloud sync is enabled.</li>
+      <li><strong>Supabase (Mumbai, India):</strong> Authentication, encrypted-in-transit cloud backup, WhatsApp webhook processing, and customer statement API when cloud sync is enabled.</li>
+      <li><strong>Meta WhatsApp Cloud API (optional):</strong> Delivers interactive replies when a customer messages the official DairyClever WhatsApp Order Bot. DairyClever never reads personal WhatsApp chats on the milkman's phone.</li>
       <li><strong>Google Sign-In (optional):</strong> Used only if the milkman chooses "Continue with Google" to authenticate their cloud backup account.</li>
-      <li><strong>WhatsApp / Android Share:</strong> Sharing bills, reminders, catalogs, or customer links opens WhatsApp or the Android share chooser only when the milkman taps a Share button. DairyClever never reads your WhatsApp messages.</li>
+      <li><strong>WhatsApp / Android Share:</strong> Sharing bills, reminders, catalogs, or customer links opens WhatsApp or the Android share chooser only when the milkman taps a Share button.</li>
       <li><strong>Phone &amp; WhatsApp contacts (optional):</strong> If the milkman chooses "Pick from contacts" in Bulk Add Customers and grants the optional Contacts permission, DairyClever reads contact names, phone numbers, and WhatsApp contact flags strictly on-device so households can be selected faster. Unselected contacts are never stored or uploaded; only the customers the milkman confirms are saved to the local ledger.</li>
       <li><strong>Register photo scan / Offline OCR (optional):</strong> If the milkman scans a paper milk register photo from camera or gallery, on-device Google ML Kit text recognition reads names, phone numbers, and quantities offline on the phone. Photos are never uploaded to any server, and temporary camera capture files are deleted immediately after scanning.</li>
+      <li><strong>House gate GPS pin &amp; route maps (optional):</strong> If the milkman taps "Use my GPS (at gate)" to pin a customer's delivery gate and grants the optional Location permission, DairyClever reads the phone's current coordinates once to drop that customer's house pin. DairyClever never tracks your background location. Free OpenStreetMap tiles are fetched over HTTPS to render route maps, and tapping "Navigate" hands off coordinates to Google Maps or your installed maps app.</li>
       <li><strong>No ads or analytics SDKs:</strong> DairyClever contains zero advertising networks and zero third-party behavioral tracking SDKs.</li>
     </ul>
   </section>
@@ -71,19 +74,28 @@
   </section>
 
   <section>
-    <h2>6. Contact &amp; data deletion requests</h2>
-    <p>For privacy questions, corrections, or account/cloud deletion requests, contact:</p>
-    <p><strong>DairyClever Support</strong><br>Email: <a href="mailto:anup.karanjkar08@gmail.com">anup.karanjkar08@gmail.com</a></p>
+    <h2>6. Publisher, Grievance Officer &amp; contact</h2>
+    <p>For privacy questions, corrections, or account/cloud deletion requests under the Digital Personal Data Protection (DPDP) Act, 2023, contact:</p>
+    <p>
+      <strong>Absomind Creative LLP</strong><br>
+      LLPIN: ACX-8386 · GSTIN: 27ACOFA1936D1ZH · DPIIT Startup India Recognized (DIPP259992)<br>
+      Grievance Officer: Mohini Anup Karanjkar (Designated Partner)<br>
+      Registered Office: RH No. 9, Pokale Empire, Lane 22A, Ganesh Nagar, Dhayari, Pune 411041, Maharashtra, India<br>
+      Email: <a href="mailto:founder@absomind.com">founder@absomind.com</a><br>
+      Phone / WhatsApp Support: <a href="tel:+917219609903">+91 7219609903</a><br>
+      Website: <a href="https://absomind.com" rel="noopener noreferrer">https://absomind.com</a>
+    </p>
+    <p><a href="terms.html">Read Terms of Service</a></p>
   </section>
 
   <section lang="mr">
     <h2>मराठी सारांश (गोपनीयता धोरण)</h2>
-    <p>DairyClever हे ऑफलाइन चालणारे दूध व्यवसाय ॲप आहे. तुमच्या ग्राहकांची नावे, फोन, रोजचे दूध, बिले व खर्च तुमच्या फोनवरच सुरक्षित राहतात. कॉन्टॅक्ट्स किंवा रजिस्टर फोटोमधून ग्राहक जोडताना सर्व प्रक्रिया फोनवरच ऑफलाइन होते—काहीही सर्व्हरवर अपलोड होत नाही आणि तात्पुरते फोटो लगेच हटवले जातात. सेटिंग्जमधून क्लाउड बॅकअप सुरू केल्यास माहिती मुंबई (भारत) येथील Supabase सर्व्हरवर HTTPS द्वारे सुरक्षित ठेवली जाते. आम्ही तुमची माहिती कधीही विकत नाही किंवा जाहिराती दाखवत नाही. संपर्क: anup.karanjkar08@gmail.com</p>
+    <p>DairyClever हे <strong>Absomind Creative LLP</strong> (पुणे, महाराष्ट्र) यांनी बनवलेले ऑफलाइन चालणारे दूध व्यवसाय ॲप आहे. तुमच्या ग्राहकांची नावे, फोन, रोजचे दूध, बिले व खर्च तुमच्या फोनवरच सुरक्षित राहतात. कॉन्टॅक्ट्स किंवा रजिस्टर फोटोमधून ग्राहक जोडताना सर्व प्रक्रिया फोनवरच ऑफलाइन होते—काहीही सर्व्हरवर अपलोड होत नाही. क्लाउड बॅकअप व WhatsApp ऑर्डर बॉट सुरू केल्यास माहिती मुंबई (भारत) येथील Supabase सर्व्हरवर HTTPS द्वारे सुरक्षित ठेवली जाते. आम्ही तुमची माहिती कधीही विकत नाही किंवा जाहिराती दाखवत नाही. संपर्क: founder@absomind.com · +91 7219609903.</p>
   </section>
 
   <section lang="hi">
     <h2>हिंदी सारांश (गोपनीयता नीति)</h2>
-    <p>DairyClever एक ऑफलाइन दूध व्यवसाय ऐप है। आपके ग्राहकों के नाम, फोन, रोज़ का दूध, बिल और खर्च आपके फोन पर ही सुरक्षित रहते हैं। कॉन्टैक्ट्स या रजिस्टर फोटो से ग्राहक जोड़ते समय सारी प्रक्रिया फोन पर ही ऑफलाइन होती है—कुछ भी सर्वर पर अपलोड नहीं होता और अस्थायी फोटो तुरंत हटा दिए जाते हैं। सेटिंग्स से क्लाउड बैकअप चालू करने पर डेटा मुंबई (भारत) के Supabase सर्वर पर HTTPS के ज़रिए सुरक्षित रखा जाता है। हम कभी डेटा बेचते नहीं हैं और कोई विज्ञापन नहीं दिखाते। संपर्क: anup.karanjkar08@gmail.com</p>
+    <p>DairyClever <strong>Absomind Creative LLP</strong> (पुणे, महाराष्ट्र) द्वारा बनाया गया ऑफलाइन दूध व्यवसाय ऐप है। आपके ग्राहकों के नाम, फोन, रोज़ का दूध, बिल और खर्च आपके फोन पर ही सुरक्षित रहते हैं। कॉन्टैक्ट्स या रजिस्टर फोटो से ग्राहक जोड़ते समय सारी प्रक्रिया फोन पर ही ऑफलाइन होती है—कुछ भी सर्वर पर अपलोड नहीं होता। क्लाउड बैकअप व WhatsApp ऑर्डर बॉट चालू करने पर डेटा मुंबई (भारत) के Supabase सर्वर पर HTTPS के ज़रिए सुरक्षित रखा जाता है। हम कभी डेटा बेचते नहीं हैं और कोई विज्ञापन नहीं दिखाते। संपर्क: founder@absomind.com · +91 7219609903.</p>
   </section>
 </main>
 </body>
