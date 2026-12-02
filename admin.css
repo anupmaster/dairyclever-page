@@ -283,5 +283,46 @@ th {
 .muted { color: var(--ink-dim); font-size: 14px; }
 .mb-16 { margin-bottom: 16px; }
 .mt-0 { margin-top: 0; }
+.mt-12 { margin-top: 12px; }
 .modal-actions { justify-content: flex-end; margin-top: 14px; }
 .text-red { color: var(--red); }
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.auth-tab {
+  min-height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--ink-dim);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.auth-tab-active {
+  background: var(--emerald-bg);
+  border-color: var(--emerald);
+  color: var(--emerald);
+}
+
+.btn-full {
+  width: 100%;
+}
+
+.inline-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.inline-form .input {
+  flex: 1 1 220px;
+}

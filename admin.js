@@ -19,7 +19,14 @@ const state = {
   busy: false,
   modalMilkman: null,
   modalIdempotencyKey: null,
+  authMode: "otp",
+  otpSent: false,
+  recoveryBanner: false,
 };
+
+function adminPageUrl() {
+  return `${window.location.origin}${window.location.pathname}`;
+}
 
 function newIdempotencyKey() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -64,6 +71,25 @@ function formatDateTime(iso) {
   return d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+function setSession(token, email) {
+  state.token = token;
+  state.email = (email || "").trim().toLowerCase();
+  sessionStorage.setItem(TOKEN_KEY, state.token);
+  sessionStorage.setItem(EMAIL_KEY, state.email);
+}
+
+async function fetchUserEmail(token) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(SUPABASE_ANON_KEY ? { apikey: SUPABASE_ANON_KEY } : {}),
+    },
+  });
+  const data = await res.json().catch(() => ({}));
+  return typeof data.email === "string" ? data.email.trim().toLowerCase() : "";
+}
+
 async function signIn(email, password) {
   if (!SUPABASE_ANON_KEY) {
     throw new Error("Admin dashboard config is missing SUPABASE_ANON_KEY.");
@@ -83,10 +109,90 @@ async function signIn(email, password) {
   if (!res.ok || !data.access_token) {
     throw new Error(data.error_description || data.msg || "Sign-in failed. Check email and password.");
   }
-  state.token = data.access_token;
-  state.email = email.trim().toLowerCase();
-  sessionStorage.setItem(TOKEN_KEY, state.token);
-  sessionStorage.setItem(EMAIL_KEY, state.email);
+  setSession(data.access_token, data.user?.email || email);
+}
+
+async function sendEmailOtp(email) {
+  if (!SUPABASE_ANON_KEY) {
+    throw new Error("Admin dashboard config is missing SUPABASE_ANON_KEY.");
+  }
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes("@")) {
+    throw new Error("Enter your owner email address first.");
+  }
+  const res = await fetch(
+    `${SUPABASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(adminPageUrl())}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({ email: cleanEmail, create_user: false }),
+    },
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error_description || data.msg || "Could not send login email.");
+  }
+  state.email = cleanEmail;
+  state.otpSent = true;
+}
+
+async function verifyEmailOtp(email, code) {
+  if (!SUPABASE_ANON_KEY) {
+    throw new Error("Admin dashboard config is missing SUPABASE_ANON_KEY.");
+  }
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanCode = code.replace(/\s+/g, "");
+  if (!/^\d{6,8}$/.test(cleanCode)) {
+    throw new Error("Enter the 6-digit login code from your email.");
+  }
+  state.overview = null;
+  state.modalMilkman = null;
+  state.modalIdempotencyKey = null;
+
+  let lastErr = "Invalid or expired code. Request a new code and try again.";
+  for (const verifyType of ["email", "magiclink"]) {
+    const res = await fetch(`${SUPABASE_URL}/auth/v1/verify`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+      },
+      body: JSON.stringify({ email: cleanEmail, token: cleanCode, type: verifyType }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.access_token) {
+      setSession(data.access_token, data.user?.email || cleanEmail);
+      state.otpSent = false;
+      return;
+    }
+    if (data.error_description || data.msg) {
+      lastErr = data.error_description || data.msg;
+    }
+  }
+  throw new Error(lastErr);
+}
+
+async function updateOwnerPassword(newPassword) {
+  if (!newPassword || newPassword.length < 8) {
+    throw new Error("Password must be at least 8 characters.");
+  }
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${state.token}`,
+      ...(SUPABASE_ANON_KEY ? { apikey: SUPABASE_ANON_KEY } : {}),
+    },
+    body: JSON.stringify({ password: newPassword }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error_description || data.msg || "Could not save password.");
+  }
+  state.recoveryBanner = false;
 }
 
 function signOut() {
@@ -95,6 +201,8 @@ function signOut() {
   state.overview = null;
   state.modalMilkman = null;
   state.modalIdempotencyKey = null;
+  state.otpSent = false;
+  state.recoveryBanner = false;
   sessionStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(EMAIL_KEY);
   render();
@@ -155,40 +263,134 @@ function renderLogin() {
     autocomplete: "email",
     value: state.email,
   });
-  const passInput = el("input", {
-    class: "input",
-    type: "password",
-    placeholder: "Password",
-    autocomplete: "current-password",
-  });
-  const form = el("form", {
-    onSubmit: async (e) => {
-      e.preventDefault();
-      state.busy = true;
-      state.error = "";
-      state.notice = "";
-      render();
-      try {
-        await signIn(emailInput.value.trim(), passInput.value);
-        await refreshOverview("Signed in to DairyClever Owner Admin.");
-      } catch (err) {
-        state.error = err instanceof Error ? err.message : "Sign-in failed.";
-        state.busy = false;
+
+  const tabs = el("div", { class: "auth-tabs" },
+    el("button", {
+      class: `auth-tab ${state.authMode === "otp" ? "auth-tab-active" : ""}`,
+      type: "button",
+      onClick: () => {
+        state.authMode = "otp";
+        state.error = "";
         render();
-      }
-    },
-  },
-    el("div", { class: "field" }, el("label", {}, "Owner Email"), emailInput),
-    el("div", { class: "field" }, el("label", {}, "Password"), passInput),
-    el("button", { class: "btn btn-primary", type: "submit", disabled: state.busy }, state.busy ? "Signing in…" : "Sign in"),
+      },
+    }, "Email Link / Code"),
+    el("button", {
+      class: `auth-tab ${state.authMode === "password" ? "auth-tab-active" : ""}`,
+      type: "button",
+      onClick: () => {
+        state.authMode = "password";
+        state.error = "";
+        render();
+      },
+    }, "Password"),
   );
+
+  let form;
+  if (state.authMode === "otp") {
+    if (!state.otpSent) {
+      form = el("form", {
+        onSubmit: async (e) => {
+          e.preventDefault();
+          state.busy = true;
+          state.error = "";
+          state.notice = "";
+          render();
+          try {
+            await sendEmailOtp(emailInput.value);
+            state.notice = `Login email sent to ${state.email}. Click the link in your inbox or enter the 6-digit code below.`;
+          } catch (err) {
+            state.error = err instanceof Error ? err.message : "Could not send login email.";
+          } finally {
+            state.busy = false;
+            render();
+          }
+        },
+      },
+        el("div", { class: "field" }, el("label", {}, "Owner Email"), emailInput),
+        el("button", { class: "btn btn-primary btn-full", type: "submit", disabled: state.busy },
+          state.busy ? "Sending…" : "Send login link / code to email"),
+      );
+    } else {
+      const codeInput = el("input", {
+        class: "input",
+        type: "text",
+        inputmode: "numeric",
+        placeholder: "6-digit code from email",
+        autocomplete: "one-time-code",
+      });
+      form = el("form", {
+        onSubmit: async (e) => {
+          e.preventDefault();
+          state.busy = true;
+          state.error = "";
+          render();
+          try {
+            await verifyEmailOtp(state.email, codeInput.value);
+            await refreshOverview("Signed in to DairyClever Owner Admin.");
+          } catch (err) {
+            state.error = err instanceof Error ? err.message : "Verification failed.";
+            state.busy = false;
+            render();
+          }
+        },
+      },
+        el("p", { class: "muted mt-0" }, `Email: ${state.email}`),
+        el("div", { class: "field" }, el("label", {}, "6-Digit Code (if shown in email)"), codeInput),
+        el("div", { class: "row-actions" },
+          el("button", { class: "btn btn-primary", type: "submit", disabled: state.busy },
+            state.busy ? "Verifying…" : "Verify & Sign in"),
+          el("button", {
+            class: "btn",
+            type: "button",
+            disabled: state.busy,
+            onClick: () => {
+              state.otpSent = false;
+              state.notice = "";
+              state.error = "";
+              render();
+            },
+          }, "Resend / Change email"),
+        ),
+      );
+    }
+  } else {
+    const passInput = el("input", {
+      class: "input",
+      type: "password",
+      placeholder: "Password",
+      autocomplete: "current-password",
+    });
+    form = el("form", {
+      onSubmit: async (e) => {
+        e.preventDefault();
+        state.busy = true;
+        state.error = "";
+        state.notice = "";
+        render();
+        try {
+          await signIn(emailInput.value.trim(), passInput.value);
+          await refreshOverview("Signed in to DairyClever Owner Admin.");
+        } catch (err) {
+          state.error = err instanceof Error ? err.message : "Sign-in failed.";
+          state.busy = false;
+          render();
+        }
+      },
+    },
+      el("div", { class: "field" }, el("label", {}, "Owner Email"), emailInput),
+      el("div", { class: "field" }, el("label", {}, "Password"), passInput),
+      el("button", { class: "btn btn-primary btn-full", type: "submit", disabled: state.busy }, state.busy ? "Signing in…" : "Sign in"),
+    );
+  }
 
   return el("section", { class: "card login-card" },
     el("div", { class: "brand mb-16" },
       el("h1", {}, "DairyClever Owner Admin"),
       el("p", {}, "WhatsApp Bot Credits, Shared Routing & P&L Console"),
     ),
+    tabs,
     state.error ? el("div", { class: "banner banner-err" }, state.error) : null,
+    state.notice ? el("div", { class: "banner banner-ok" }, state.notice) : null,
     form,
   );
 }
@@ -450,6 +652,7 @@ function renderDashboard() {
     ),
     state.error ? el("div", { class: "banner banner-err" }, state.error) : null,
     state.notice ? el("div", { class: "banner banner-ok" }, state.notice) : null,
+    state.recoveryBanner ? renderSetPasswordCard() : null,
     el("section", { class: "kpi-grid" },
       el("div", { class: "kpi" },
         el("div", { class: "kpi-label" }, "Active WhatsApp Bots"),
@@ -517,6 +720,47 @@ function renderDashboard() {
   );
 }
 
+function renderSetPasswordCard() {
+  const newPassInput = el("input", {
+    class: "input",
+    type: "password",
+    placeholder: "New password (min 8 characters)",
+    autocomplete: "new-password",
+  });
+  return el("section", { class: "card" },
+    el("div", { class: "section-head" }, el("h2", {}, "Set Your Owner Password (Optional)")),
+    el("form", {
+      class: "inline-form",
+      onSubmit: async (e) => {
+        e.preventDefault();
+        state.busy = true;
+        state.error = "";
+        render();
+        try {
+          await updateOwnerPassword(newPassInput.value);
+          state.notice = "Password saved! You can now sign in with either Email Link or Password.";
+        } catch (err) {
+          state.error = err instanceof Error ? err.message : "Could not save password.";
+        } finally {
+          state.busy = false;
+          render();
+        }
+      },
+    },
+      newPassInput,
+      el("button", { class: "btn btn-primary", type: "submit", disabled: state.busy }, "Save password"),
+      el("button", {
+        class: "btn",
+        type: "button",
+        onClick: () => {
+          state.recoveryBanner = false;
+          render();
+        },
+      }, "Skip"),
+    ),
+  );
+}
+
 function render() {
   root.replaceChildren(
     state.token && state.overview
@@ -525,8 +769,38 @@ function render() {
   );
 }
 
-if (state.token) {
-  refreshOverview();
-} else {
-  render();
+async function initAuth() {
+  const rawHash = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
+  if (rawHash) {
+    const params = new URLSearchParams(rawHash);
+    const accessToken = params.get("access_token");
+    const authType = params.get("type");
+    const errDesc = params.get("error_description") || params.get("error");
+    if (accessToken || errDesc) {
+      history.replaceState(null, "", window.location.pathname);
+    }
+    if (errDesc) {
+      state.error = errDesc;
+      render();
+      return;
+    }
+    if (accessToken) {
+      const email = await fetchUserEmail(accessToken).catch(() => "");
+      setSession(accessToken, email || state.email);
+      state.recoveryBanner = authType === "recovery";
+      await refreshOverview(
+        authType === "recovery"
+          ? "Signed in via recovery link. You can optionally set a password below."
+          : "Signed in to DairyClever Owner Admin.",
+      );
+      return;
+    }
+  }
+  if (state.token) {
+    await refreshOverview();
+  } else {
+    render();
+  }
 }
+
+initAuth();
